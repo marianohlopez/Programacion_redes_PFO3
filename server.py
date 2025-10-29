@@ -11,7 +11,6 @@ task_queue = queue.Queue()
 
 
 def handle_client(conn, addr):
-
     print(f"[+] Cliente conectado: {addr}")
     while True:
         data = conn.recv(1024).decode().strip()
@@ -24,7 +23,6 @@ def handle_client(conn, addr):
 
 
 def procesar_tarea(data):
-
     partes = data.split()
     comando = partes[0].upper() if partes else ""
 
@@ -53,24 +51,22 @@ def procesar_tarea(data):
         return "Comando no reconocido. Use: SUMA, RESTA, MAYUS o TIEMPO."
 
 
-def worker():
-    """Toma tareas de la cola, las procesa y devuelve resultado."""
+def worker(worker_id):
     while True:
         conn, data = task_queue.get()
-        print(f"[Worker] Procesando tarea: {data}")
+        print(f"[Worker-{worker_id}] Procesando tarea: {data}")
         time.sleep(1.5)
         result = procesar_tarea(data)
         try:
-            conn.sendall(result.encode())
+            conn.sendall(f"[Worker-{worker_id}] {result}".encode())
         except Exception:
             pass
         task_queue.task_done()
 
 
 def main():
-
-    for _ in range(NUM_WORKERS):
-        threading.Thread(target=worker, daemon=True).start()
+    for i in range(NUM_WORKERS):
+        threading.Thread(target=worker, args=(i+1,), daemon=True).start()
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind((HOST, PORT))
